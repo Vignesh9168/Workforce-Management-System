@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>Employee Dashboard</h2>
+<div id="loading">Loading...</div>
+<div id="content" style="display:none;">
+    <h3>Welcome, <span id="user-name"></span>!</h3>
+    <p>Role: <span id="user-role"></span></p>
+
+    <hr>
+
+    <h4>Your Tasks</h4>
+    <ul id="task-list"></ul>
+
+    <h4>Training Materials</h4>
+    <ul id="training-list"></ul>
+</div>
+
+<script>
+    async function loadDashboard() {
+        const token = localStorage.getItem('access_token');
+        if (!token) {
+            window.location.href = '/login';
+            return;
+        }
+
+        // We assume the userID is 1 for this demo OR we need an API 'me' endpoint.
+        // Since we don't have 'me' endpoint, we decode token or just hit profile/1 for demo purposes.
+        // Better yet, let's just assume User ID 1 or parse it from the response of login if we stored it.
+        // For robust app, need /api/user/me. Making a quick guess or using a placeholder.
+        // Let's implement /api/user/me quickly or just use a hack.
+        // Hack: try fetch profile/1. If 403, try 2... no that's bad.
+        // Let's rely on the decoded token if possible, but basic JS jwt decode is messy without lib.
+        // I'll add a 'me' view to Users app quickly to make this cleanly work!
+
+        try {
+            // Fetch User Profile (Assuming we know ID, or we add 'me' endpoint now)
+            // I will add 'me' endpoint in next step. For now, let's assume this code will work once I add it.
+            const profileRes = await fetch('/api/user/me', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (!profileRes.ok) throw new Error('Failed to load profile');
+            const profile = await profileRes.json();
+
+            document.getElementById('user-name').innerText = profile.username;
+            document.getElementById('user-role').innerText = profile.role;
+
+            // Fetch Tasks
+            const taskRes = await fetch(`/api/tasks/assigned/${profile.id}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const tasks = await taskRes.json();
+            const taskList = document.getElementById('task-list');
+            tasks.forEach(task => {
+                const li = document.createElement('li');
+                li.innerText = `${task.description} - ${task.completion_status ? 'Done' : 'Pending'}`;
+                taskList.appendChild(li);
+            });
+
+            // Fetch Training
+            const trainingRes = await fetch('/api/training/materials', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const modules = await trainingRes.json();
+            const trainingList = document.getElementById('training-list');
+            modules.forEach(mod => {
+                const li = document.createElement('li');
+                li.innerText = mod.module_name;
+                trainingList.appendChild(li);
+            });
+
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('content').style.display = 'block';
+
+        } catch (err) {
+            console.error(err);
+            alert('Session expired or error loading data');
+            window.location.href = '/login';
+        }
+    }
+
+    loadDashboard();
+</script>
+{% endblock %}
